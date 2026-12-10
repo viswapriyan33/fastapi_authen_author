@@ -1,0 +1,25 @@
+from typing import Optional
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from functools import lru_cache
+
+class BaseConfig(BaseSettings):
+	ENV_STATE:Optional[str] = None
+	model_config=SettingsConfigDict(env_file=".env", extra="allow")
+
+class GlobalConfig(BaseConfig):
+	DATABASE_URL:Optional[str]=None
+	DB_FORCE_ROLL_BACK:bool=False
+
+class DevConfig(GlobalConfig):
+	model_config=SettingsConfigDict(env_prefix="DEV_")
+
+class ProdConfig(GlobalConfig):
+	model_config=SettingsConfigDict(env_prefix="PROD_")
+
+
+@lru_cache
+def get_config(env_state : str):
+	configs = {"dev" : DevConfig, "prod": ProdConfig}
+	return configs[env_state]()
+
+config = get_config(BaseConfig().ENV_STATE)
